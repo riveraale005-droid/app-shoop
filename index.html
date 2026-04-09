@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Vale's Shop PRO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+:root{
+  --rosa:#d63384;
+  --bg:#ffeef3;
+  --card:#ffffff;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial, Helvetica, sans-serif;
+  background:var(--bg);
+}
+.header{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:15px;
+  background:var(--rosa);
+  color:white;
+}
+.logo{
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:white;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+.logo img{width:100%;}
+.container{padding:15px; padding-bottom:80px;}
+input,button{
+  padding:8px;
+  margin:5px;
+  border-radius:8px;
+  border:none;
+}
+button{
+  background:var(--rosa);
+  color:white;
+  cursor:pointer;
+}
+.card{
+  background:var(--card);
+  margin:10px 0;
+  padding:12px;
+  border-radius:12px;
+}
+.abc{
+  position:fixed;
+  bottom:0;
+  width:100%;
+  background:var(--rosa);
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+}
+.letra{
+  color:white;
+  margin:3px;
+  font-size:12px;
+  cursor:pointer;
+}
+.total{
+  font-weight:bold;
+  margin-top:10px;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo"><img src="icono.png"></div>
+  <h2>Vale's Shop</h2>
+</div>
+
+<div class="container">
+
+<input id="buscar" placeholder="Buscar cliente">
+<button onclick="buscar()">Buscar</button><br>
+
+<input id="nombre" placeholder="Nombre">
+<input id="deuda" type="number" placeholder="Total">
+<button onclick="agregar()">Agregar</button>
+<button onclick="grafica()">📊</button>
+
+<div class="total" id="total"></div>
+
+<div id="lista"></div>
+<canvas id="chart"></canvas>
+
+</div>
+
+<div class="abc" id="abc"></div>
+
+<script>
+let clientes = JSON.parse(localStorage.getItem("clientes"))||[];
+let pagos = JSON.parse(localStorage.getItem("pagos"))||[];
+
+function save(){
+localStorage.setItem("clientes",JSON.stringify(clientes));
+localStorage.setItem("pagos",JSON.stringify(pagos));
+}
+
+"ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("").forEach(l=>{
+let e=document.createElement("span");
+e.textContent=l;
+e.className="letra";
+e.onclick=()=>filtrar(l);
+abc.appendChild(e);
+});
+
+function agregar(){
+if(nombre.value && deuda.value){
+clientes.push({n:nombre.value,t:+deuda.value,r:+deuda.value,a:0});
+clientes.sort((a,b)=>a.n.localeCompare(b.n));
+save();mostrar();
+}
+}
+
+function mostrar(){
+lista.innerHTML="";
+clientes.forEach((c,i)=>{
+lista.innerHTML+=`
+<div class="card">
+<b>${c.n}</b><br>
+Total:$${c.t}<br>
+Pagado:$${c.a}<br>
+Falta:$${c.r}<br>
+
+<input id="p${i}" type="number" placeholder="Abono">
+<button onclick="abonar(${i})">Abonar</button>
+
+<button onclick="ticket(${i})">🧾</button>
+<button onclick="editar(${i})">✏️</button>
+<button onclick="borrar(${i})">🗑️</button>
+</div>`;
+});
+total.innerText="Total ganado: $"+pagos.reduce((s,p)=>s+p.m,0);
+}
+
+function abonar(i){
+let v=+document.getElementById("p"+i).value;
+if(v){
+clientes[i].a+=v;
+clientes[i].r-=v;
+pagos.push({c:clientes[i].n,m:v,f:new Date().toLocaleString()});
+save();mostrar();
+}
+}
+
+function editar(i){
+let n=prompt("Nombre",clientes[i].n);
+let t=prompt("Total",clientes[i].t);
+if(n&&t){
+clientes[i].n=n;
+clientes[i].t=+t;
+clientes[i].r=clientes[i].t-clientes[i].a;
+clientes.sort((a,b)=>a.n.localeCompare(b.n));
+save();mostrar();
+}
+}
+
+function borrar(i){
+if(confirm("Eliminar cliente?")){
+clientes.splice(i,1);
+save();mostrar();
+}
+}
+
+function filtrar(l){
+lista.innerHTML="";
+clientes.filter(c=>c.n.toUpperCase().startsWith(l))
+.forEach(c=>{
+lista.innerHTML+=`<div class="card">${c.n} - $${c.r}</div>`;
+});
+}
+
+function buscar(){
+let b=buscar.value.toLowerCase();
+lista.innerHTML="";
+clientes.filter(c=>c.n.toLowerCase().includes(b))
+.forEach(c=>{
+lista.innerHTML+=`<div class="card">${c.n} - $${c.r}</div>`;
+});
+}
+
+function ticket(i){
+let c=clientes[i];
+let w=window.open();
+let html="<h2>Vale's Shop</h2><hr>";
+pagos.filter(p=>p.c===c.n).forEach(p=>{
+html+=`<p>${p.c} $${p.m} ${p.f}</p><hr>`;
+});
+w.document.write(html);
+w.print();
+}
+
+function grafica(){
+new Chart(chart,{
+type:'bar',
+data:{
+labels:pagos.map((_,i)=>"Pago "+(i+1)),
+datasets:[{data:pagos.map(p=>p.m)}]
+}
+});
+}
+
+mostrar();
+</script>
+
+</body>
+</html>

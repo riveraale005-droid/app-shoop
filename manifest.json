@@ -1,0 +1,9 @@
+{
+"name":"Vale's Shop",
+"short_name":"Vale's",
+"start_url":"index.html",
+"display":"standalone",
+"background_color":"#ffeef3",
+"theme_color":"#d63384",
+"icons":[{"src":"icono.png","sizes":"192x192","type":"image/png"}]
+}
